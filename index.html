@@ -186,6 +186,7 @@ padding:15px 17px;font-size:16px;line-height:1.55;cursor:pointer;font-family:inh
     <div id="side-foot">
       <button class="btn btn-ghost" onclick="goHome()">闯关地图</button>
       <button class="btn btn-ghost" onclick="showWrong()">错题本 <span id="wrong-n"></span></button>
+      <button class="btn btn-ghost" onclick="showBackup()">存档备份</button>
       <button class="btn btn-ghost" onclick="resetAll()">重置</button>
     </div>
   </aside>
@@ -738,6 +739,56 @@ function showWrong(){
 function resetAll(){
   if(!confirm("确定要清空全部通关进度、积分和错题本吗？")) return;
   P={stars:{},best:{},score:0,wrong:[]}; save(); goHome();
+}
+
+/* ---------- save backup / restore ---------- */
+function backupCode(){
+  save();
+  const subjects={};
+  Object.keys(SUBJECTS).forEach(k=>{
+    try{ const s=localStorage.getItem("grade7-"+k+"-progress"); if(s) subjects[k]=JSON.parse(s); }catch(e){}
+  });
+  const json=JSON.stringify({v:1,app:"grade7-quiz",last:CUR,subjects:subjects});
+  return "G7SAVE1."+btoa(unescape(encodeURIComponent(json)));
+}
+function showBackup(){
+  stopTimer(); renderNav(null);
+  const code=backupCode();
+  $("view").innerHTML='<h2 class="page serif">存档备份</h2>'
+    +'<p class="sub">四科的通关进度、星星、积分和错题本都在这段备份码里。复制后存到备忘录；删图标、换手机或清了浏览器数据后，在这里粘贴导入就能恢复。</p>'
+    +'<div class="points"><h3>① 备份现在的存档</h3>'
+    +'<textarea id="bk-out" readonly rows="5" style="width:100%;font-size:13px;line-height:1.5;padding:10px;border:1.5px solid var(--line);border-radius:10px;word-break:break-all">'+esc(code)+'</textarea>'
+    +'<p style="margin-top:12px"><button class="btn btn-red" onclick="copyBackup()">复制备份码</button> <span id="bk-msg" style="font-size:14px"></span></p></div>'
+    +'<div class="points"><h3>② 导入备份码</h3>'
+    +'<textarea id="bk-in" rows="5" placeholder="把之前复制的备份码粘贴到这里" style="width:100%;font-size:13px;line-height:1.5;padding:10px;border:1.5px solid var(--line);border-radius:10px;word-break:break-all"></textarea>'
+    +'<p style="margin-top:12px"><button class="btn btn-plain" onclick="importBackup()">导入并覆盖当前存档</button></p></div>';
+  $("main").scrollTop=0;
+}
+function copyBackup(){
+  const ta=$("bk-out"); ta.select(); ta.setSelectionRange(0,ta.value.length);
+  const done=()=>{ $("bk-msg").textContent="已复制，粘贴到备忘录保存即可。"; };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(done,()=>{ try{document.execCommand("copy");done();}catch(e){ $("bk-msg").textContent="自动复制失败，长按上面的文字手动复制。"; } });
+  }else{
+    try{ document.execCommand("copy"); done(); }catch(e){ $("bk-msg").textContent="自动复制失败，长按上面的文字手动复制。"; }
+  }
+}
+function importBackup(){
+  const raw=($("bk-in").value||"").trim();
+  let data=null;
+  try{
+    if(!raw.startsWith("G7SAVE1.")) throw new Error("bad prefix");
+    data=JSON.parse(decodeURIComponent(escape(atob(raw.slice(8).replace(/\s+/g,"")))));
+  }catch(e){ alert("这段备份码不对或不完整，请确认是完整复制的 G7SAVE1. 开头的那段。"); return; }
+  if(!data||data.app!=="grade7-quiz"||!data.subjects||typeof data.subjects!=="object"){ alert("这段备份码不对，请确认是这个游戏的存档备份码。"); return; }
+  const keys=Object.keys(SUBJECTS).filter(k=>data.subjects[k]&&typeof data.subjects[k]==="object");
+  if(!keys.length){ alert("备份码里没有可导入的存档。"); return; }
+  if(!confirm("导入会覆盖当前四科存档，确定继续吗？")) return;
+  try{
+    keys.forEach(k=>localStorage.setItem("grade7-"+k+"-progress",JSON.stringify(data.subjects[k])));
+  }catch(e){ alert("导入失败：这台设备的浏览器存储不可用或已满。"); return; }
+  initSubject(SUBJECTS[data.last]?data.last:CUR);
+  alert("存档已恢复。");
 }
 
 /* ---------- sound & confetti ---------- */
