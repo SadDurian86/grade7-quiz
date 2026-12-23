@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="七上六科闯关">
 <title>七年级上册六科闯关</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7f1d1d">
 <link rel="apple-touch-icon" sizes="180x180" href="https://wsrv.nl/?url=cdn.statically.io/gh/SadDurian86/grade7-quiz/main/icon.svg&w=180&h=180&output=png">
 <link rel="apple-touch-icon" sizes="512x512" href="https://wsrv.nl/?url=cdn.statically.io/gh/SadDurian86/grade7-quiz/main/icon.svg&w=512&h=512&output=png">
 <link rel="icon" type="image/png" sizes="180x180" href="https://wsrv.nl/?url=cdn.statically.io/gh/SadDurian86/grade7-quiz/main/icon.svg&w=180&h=180&output=png">
@@ -1080,5 +1082,12 @@ document.addEventListener("keydown",e=>{
 initSubject((()=>{try{return localStorage.getItem("grade7-last-subject")||"history";}catch(e){return "history";}})());
 </script>
 <div id="save-warn" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:#8e2a20;color:#fff;padding:12px 16px;border-radius:12px;z-index:100;font-size:14px;line-height:1.5">⚠️ 进度保存失败：这台设备的浏览器存储不可用或已满，刷新后进度可能丢失。</div>
+<script>
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
